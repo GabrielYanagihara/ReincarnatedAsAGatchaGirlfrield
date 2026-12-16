@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sunward Terrace • Play Kyla &amp; Gabe</title>
+<link rel="stylesheet" href="style.css"><link rel="icon" href="crest.svg">
+<style>
+body{background:#130e19;color:#fff4de;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100dvh;margin:0;overflow:hidden}
+.bar{display:flex;width:min(96%,160vh);align-items:center;justify-content:space-between;gap:10px;font-size:14px;height:54px}.bar a:hover{color:var(--gold)}.bar button{background:none;border:1px solid #fff6;padding:5px 16px;border-radius:25px;font-weight:700}.bar button:hover{background:#fff2}
+#stage{width:min(100vw,calc((100dvh - 100px)*16/9));aspect-ratio:16/9;position:relative;background:#211625}canvas{display:block;width:100%;height:100%;outline:none!important}
+#splash{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;background:linear-gradient(#170b18a6,#170b18db),url(terrace.png) center/cover;text-align:center;padding:1em}
+#splash[hidden]{display:none}h1{font-size:clamp(24px,5vw,78px)}progress{width:min(320px,75%);height:12px;accent-color:var(--gold)}#status{font-size:15px}#tip{font-size:14px;text-align:center;padding:10px;color:#ddcfdb}#error{color:#ffe1b9;max-width:620px;font-size:14px}
+@media(max-width:780px),(max-height:520px){#tip,.bar .brand{display:none}.bar{height:42px}#stage{width:min(100vw,calc((100dvh - 44px)*16/9))}#splash{gap:6px}#status{font-size:12px}#splash small{font-size:11px}}
+</style></head><body>
+<div class="bar"><a href="./#play">← Back to guide</a><span class="brand"><img src="crest.svg" alt="">Party of Two</span><button id="full">Fullscreen ⛶</button></div>
+<div id="stage"><canvas width="1280" height="720" id="game" tabindex="0" aria-label="Kyla and Gabe training arena. Press H for controls."></canvas><div id="splash">
+<h1>Sunward Terrace</h1><progress id="load" max="100" value="0"></progress><p id="status" role="status">Loading the arena…</p><small>Keyboard required &nbsp; · &nbsp; B reduces impact flashes and shake</small>
+<div hidden id="error"></div></div></div>
+<div id="tip">WASD &nbsp;Move　 ·　 1 / 2 &nbsp;Swap　 ·　 J &nbsp;Attack　 ·　 E &nbsp;Skill　 ·　 Q &nbsp;Ultimate　 ·　 H &nbsp;Pause &amp; controls</div>
+<script src="Terrace.loader.js"></script><script src="game.js"></script></body></html>
+

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Party of Two • Turn yourselves into video game heroes</title>
+<meta name="description" content="Meet Kyla and Gabe, swap heroes in a playable 3D arena, and learn how to turn yourself and your partner into original game characters.">
+<meta property="og:title" content="Party of Two | What would your duo look like?"><meta property="og:image" content="https://gabrielyanagihara.github.io/ReincarnatedAsAGatchaGirlfrield/duo.jpg"><link rel="icon" href="crest.svg"><link rel="stylesheet" href="style.css">
+<link rel="preload" href="fraunces.woff2" as="font" type="font/woff2" crossorigin>
+</head><body>
+<header id="top">
+<nav><a class="brand" href="#top"><img alt="" src="crest.svg">Party of Two</a>
+<div><a class="plain" href="#play">The demo</a><a href="#workflow">How we made it</a><a class="outline" href="#create">Make your duo <span>↗</span></a></div></nav>
+<div class="art" role="img" aria-label="Kyla, the dark-haired brawler in orange firelight, alongside Gabe, the smiling alchemist in emerald green."></div>
+<div class="title">
+<h1><span>Kyla &amp; Gabe</span>Party of Two</h1>
+<p>Turn yourself and your partner into video game heroes.</p>
+<div class="actions"><a class="cta" href="game.html"><svg width="17" height="19" viewBox="0 0 16 18"><path d="M1 1 Q1 0 3 1 L15 8 Q16 9 15 10 L3 17 Q1 18 1 17Z" fill="currentColor"/></svg>Play the demo</a>
+<a class="trailer" href="#play"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z" fill="currentColor"/></svg>Watch gameplay</a></div>
+<small>Single player &nbsp; · &nbsp; Desktop keyboard &nbsp; · &nbsp; Unity WebGL</small>
+</div>
+<a class="scroll" href="#play" aria-label="Explore the demo">↓</a>
+</header>
+<main>
+<section id="play" class="spread">
+<div class="copy">
+<div class="eyebrow">The playable demo</div>
+<h2>Two heroes.<br>One combo.</h2>
+<p>I used AI and Unity to turn my girlfriend and me into a tag team. Kyla hits hard with a giant gauntlet. Gabe carries a bag of unstable potions. You control both of them on Sunward Terrace.</p>
+<h3>Try their first combo</h3>
+<ol class="combo"><li><kbd>2</kbd>Switch to Gabe and face a sentinel.</li><li><kbd>E</kbd>Throw a potion to mark the target.</li><li><kbd>1</kbd>Swap to Kyla while Relay is lit.</li><li><kbd>J</kbd>Tap twice, then hold for an uppercut.</li></ol>
+<details><summary>All keyboard controls</summary>
+<p><b>WASD</b> move · <b>Shift</b> sprint · <b>Space</b> jump twice · <b>K</b> dodge · <b>V</b> jog</p>
+<p><b>Arrows</b> orbit · <b>− / =</b> zoom · <b>F</b> lock · <b>Tab</b> next target</p>
+<p><b>1 / 2 / C</b> swap · <b>J</b> attack · <b>L</b> heavy · <b>E</b> skill · <b>Q</b> ultimate · <b>J in air</b> slam or throw</p>
+<p><b>T</b> enemy attacks · <b>R</b> reset · <b>H</b> pause and help · <b>B</b> reduce impact effects · <b>[ / ]</b> volume</p></details>
+</div>
+<figure><video controls playsinline preload="none" poster="terrace.png" aria-label="Gameplay with combat sound effects, no speech" src="combat.mp4"></video>
+<figcaption><span>Sunward Terrace &nbsp; / &nbsp; 21 sec</span><a href="game.html">Play in browser ↗</a></figcaption>
+<p class="notice">The game and video contain flashes and camera shake. Press B in the game to reduce impact effects.</p></figure>
+</section>
+<div class="dark"><section id="workflow">
+<div class="eyebrow">Behind the game</div><h2>From portrait to player</h2>
+<div class="steps">
+<div class="stills"><img id="still" src="duo.jpg" alt="Kyla and Gabe’s illustrated portraits"><p id="caption">01 &nbsp; / &nbsp; The two portrait cards used in the game</p></div>
+<div id="chapters">
+<details open data-img="duo.jpg" data-alt="The two portrait cards used in the game"><summary>Start with the two of you</summary><p>Pick a photo each, with permission. Agree on one familiar detail and one exaggerated trait per person. Ask an image model for matching portraits in the same light. Our final cards pair Kyla’s amber glow with Gabe’s mint green.</p></details>
+<details data-img="model.png" data-alt="Kyla’s mesh from the front, side and back"><summary>Give each hero a silhouette</summary><p>Generate a full-body front, side and back view in a relaxed A-pose. Use those views to model the character in Blender or an image-to-3D tool. Export a textured mesh and check that the arms clear the torso. Kyla’s oversized glove tells you how she fights.</p></details>
+<details data-img="walk.png" data-alt="A walk test in the training arena"><summary>Rig the walk and the attacks</summary><p>Bind each mesh to a skeleton, paint the joint weights and retarget a walk and run. We used 16 bones and Quaternius motion clips. Let the gauntlet lag behind Kyla’s shoulder. Blend Gabe’s throwing pose onto the upper body so his legs can keep running.</p></details>
+<details data-img="impact.png" data-alt="A gauntlet strike with layered impact effects"><summary>Make the swap matter</summary><p>In Unity, give both heroes the same position and camera when you switch. Keep thrown bottles alive. Add a short window for a partner to finish a hit, then layer in a brief pause, a brush stroke and a sound at contact. Build for WebGL and test in a browser.</p></details>
+</div></div>
+</section></div>
+<section id="create" class="spread">
+<div class="copy"><div class="eyebrow">Your turn</div><h2>Who’s in<br>your party?</h2>
+<p>Give each of you a name and a habit. Turn a love of cooking into a potion kit, or a climbing obsession into a pair of stone fists.</p>
+<p>This creates a prompt you can take to an art tool or a game developer. The playable demo stars Kyla and Gabe. Your entries stay on this device.</p><h3>Want me to build yours?</h3><p>DM me <b>DUO</b> on Instagram. Tell me one thing your partner always does and I’ll send you the options and pricing for a custom game.</p><a class="cta" href="https://www.instagram.com/gabrielmy/" target="_blank" rel="noopener">Message @gabrielmy ↗</a></div>
+<form id="maker">
+<fieldset><legend>You</legend><div><label>Hero name<input name="a" maxlength="30" placeholder="Kyla"></label><label>Signature trait<input name="ta" maxlength="90" placeholder="Always takes the lead"></label></div></fieldset>
+<fieldset><legend>Your partner</legend><div><label>Hero name<input name="b" maxlength="30" placeholder="Gabe"></label><label>Signature trait<input name="tb" maxlength="90" placeholder="Packs for every emergency"></label></div></fieldset>
+<button class="cta">Create character brief <span>✦</span></button>
+<div id="brief" hidden><label>Your duo prompt<textarea readonly rows="9"></textarea></label><button type="button" id="copy">Copy prompt</button><a id="save" download="party-of-two.txt">Download .txt ↓</a></div>
+</form>
+</section></main>
+<footer><a class="brand" href="#top"><img alt="" src="crest.svg">Party of Two</a><div>Made by Gabriel Yanagihara &nbsp; · &nbsp; <a href="https://www.instagram.com/gabrielmy/">@gabrielmy</a><br>Motion by <a href="animation-license.txt">Quaternius (CC0)</a> &nbsp; · &nbsp; Original demo audio &nbsp; · &nbsp; <a href="https://github.com/GabrielYanagihara/ReincarnatedAsAGatchaGirlfrield">GitHub ↗</a></div></footer>
+<script src="page.js"></script></body></html>
+
