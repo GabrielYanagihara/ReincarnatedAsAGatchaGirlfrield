@@ -1,0 +1,11 @@
+// Auto-player used for balance tests and for filming (?bot=1). It plays through the same input object as a person.
+export function createBot(G){ let t=0,strafe=1,swapT=3,hold=0; const I=G.input;
+  return{ enabled:true, skill:1, update(dt){ if(!this.enabled||!I.enabled){I.virtual=null;return} t+=dt; swapT-=dt; hold-=dt; const P=G.party,h=P.h,p=P.pos; if(hold<=0&&I.held('attack'))I.release('attack'); const e=G.nearest(p,40); let mx=0,mz=0; const away=[0,0];
+    for(const s of G.enemies.shots){ const dx=p.x-s.pos.x,dz=p.z-s.pos.z,d=Math.hypot(dx,dz); if(d<1.7&&Math.random()<.35*this.skill){I.press('dash');away[0]+=-dz/d;away[1]+=dx/d} }
+    for(const f of G.enemies.list){ if(!f.alive||f.state!=='act')continue; const dx=p.x-f.pos.x,dz=p.z-f.pos.z,d=Math.hypot(dx,dz)||1; const R=f.type==='boss'?7:f.act==='fuse'?3.4:f.act==='slam'?4:f.act==='pinch'?2.9:f.act==='charge'?6:0; if(d<R){ const k=(f.act==='charge')?[-dz/d,dx/d]:[dx/d,dz/d]; away[0]+=k[0];away[1]+=k[1]; if(f.fired&&f.t>.42&&f.t<.95&&Math.random()<.22*this.skill)I.press('dash'); } }
+    if(e){ const dx=e.pos.x-p.x,dz=e.pos.z-p.z,d=Math.hypot(dx,dz)||1,want=P.id==='gabe'?6:2.3; if(d>want+.5){mx=dx/d;mz=dz/d}else if(P.id==='gabe'&&d<4){mx=-dx/d;mz=-dz/d} else {mx=-dz/d*strafe*.4;mz=dx/d*strafe*.4} if(Math.random()<dt*.5)strafe*=-1;
+      if(d<(P.id==='gabe'?12:3.6)&&!I.held('attack')&&(!P.act||P.act.t>(P.act.cancel||9)-.12)){ I.press('attack'); if(Math.random()<.12)hold=.5; else I.release('attack'); }
+      const near=G.count(p,9); if(h.energy>=h.cost&&h.burstCd<=0&&(near>=3||G.boss))I.press('burst'); else if(h.skillCd<=0&&d<12)I.press('skill'); else if(P.relayT>0&&P.relayT<2.3)I.press('swap'); else if(swapT<=0){ const o=P.other; if(!o.down&&(o.skillCd<=0||(o.energy>=o.cost&&o.burstCd<=0)||P.id==='gabe')){I.press('swap');swapT=2.5+Math.random()*2.5} }
+      if(Math.random()<dt*.12&&near>=2)I.press('jump'); if(!P.grounded&&P.pos.y>.8&&P.vel.y<1)I.press('attack'); }
+    if(away[0]||away[1]){const n=Math.hypot(...away)||1;mx=away[0]/n;mz=away[1]/n} const r=Math.hypot(p.x,p.z); if(r>20){mx-=p.x/r*.9;mz-=p.z/r*.9}
+    const y=G.cam.yaw,s=Math.sin(y),c=Math.cos(y); I.virtual={x:mx*c-mz*s,y:-(mx*s+mz*c)}; if(e&&this.look!==false){ const a=Math.atan2(e.pos.x-p.x,e.pos.z-p.z)+Math.PI; let d=Math.atan2(Math.sin(a-y),Math.cos(a-y)); if(Math.abs(d)>.5)G.cam.yaw+=d*dt*1.1; } } }; }

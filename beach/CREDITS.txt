@@ -1,0 +1,11 @@
+The Time I was Reincarnated As a Gatcha Girlfriend: Endless Summer
+An original game by Gabriel Yanagihara (@gabrielmy). Not affiliated with or endorsed by HoYoverse.
+
+Engine: three.js, MIT licence (vendor/three/LICENSE)
+Fonts: Fraunces and DM Sans, SIL Open Font License (assets/ui/*-OFL.txt)
+3D models: made with Meshy and Blender
+Art: made with OpenAI image generation
+Voices: Qwen3-TTS (invented voices, not real people)
+Sound effects: synthesised, some layered with MOSS-SoundEffect
+Music: original, synthesised for this game
+Code: written with Claude
