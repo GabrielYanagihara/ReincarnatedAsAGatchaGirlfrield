@@ -9,7 +9,7 @@ import { buffById } from './buffs.js';
 const A = new URL('../assets/ui/', import.meta.url).href;
 const HERO = {
   kyla: { name: 'Kyla', skill: 'Ace Serve', burst: 'Match Point', role: 'Sun spiker' },
-  gabe: { name: 'Gabe', skill: 'House Special', burst: 'Happy Hour', role: 'Tonic alchemist' },
+  gabe: { name: 'Gabe', skill: 'House Special', burst: 'Happy Hour', role: 'Emerald alchemist' },
 };
 const OTHER = { kyla: 'gabe', gabe: 'kyla' };
 const RARITY = { 3: ['#5fd6e6', '#1f8fb8'], 4: ['#ff9ac2', '#c8447f'], 5: ['#ffd76a', '#f08a1c'] };
@@ -150,6 +150,10 @@ export function createUI(ctx = {}) {
       <button type="button" class="tb attack" data-p="attack" aria-label="Attack">${ICON.attack}</button><button type="button" class="tb dash" data-p="dash" aria-label="Dash">${ICON.dash}</button><button type="button" class="tb jump" data-p="jump" aria-label="Jump">${ICON.jump}</button><button type="button" class="tb swp" data-p="swap" aria-label="Swap hero">${ICON.swap}</button></div>`,
     `<button type="button" class="pz" aria-label="Pause">${ICON.pause}</button>`,
   ].map(h));
+  // maker's credit: on every screen, so any screenshot or recording carries the handle
+  const link = (cls, href, label, svgIn, text = '') => `<a class="${cls}" href="${href}" target="_blank" rel="noopener" aria-label="${label}" title="${label}">${svg('0 0 24 24', svgIn).replace('<svg', '<svg stroke-width="2"')}${text}</a>`;
+  const credit = h(`<div class="credit"><span>Made with AI by <b>Gabriel MY</b></span>${link('ig', 'https://www.instagram.com/gabrielmy/', 'Instagram: @gabrielmy', '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.200"/><circle cx="17.300" cy="6.700" r=".6" fill="currentColor"/>', '<b>@gabrielmy</b>')}${link('li', 'https://www.linkedin.com/in/gabrielyanagihara/', 'LinkedIn: Gabriel Yanagihara', '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7.500 10.500V17M7.500 7.300v.1M11.500 17v-6.500M11.500 13.500c0-3.800 5-3.800 5 0V17"/>')}${link('web', 'https://www.gabrielyanagihara.com/', 'Website: gabrielyanagihara.com', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5.500 5.500 5.500 12.500 0 18M12 3c-5.500 5.500-5.500 12.500 0 18"/>')}</div>`);
+  credit.addEventListener('click', (e) => { const a = e.target.closest('a'); if (a) { a.blur(); ctx.onLeave?.(); } }); root.append(credit);
   hud.prepend(h('<div class="tz"><div class="lz"></div><div class="sz"><div class="stick"><i></i></div></div></div>'));
 
   const E = { skill: $(hud, '.sk.skill'), burst: $(hud, '.sk.burst'), vit: $(hud, '.vit'), acts: $(hud, '.acts') };
@@ -379,8 +383,8 @@ export function createUI(ctx = {}) {
   }
 
   // -------------------------------------------------------------- pause
-  const KEYS = [['Move', 'WASD', 'Left stick'], ['Look', 'Mouse', 'Right stick'], ['Attack', 'Left mouse, J', 'X'], ['Charged attack', 'Hold attack', 'Hold X'], ['Plunge', 'Attack in the air', 'X in the air'], ['Jump', 'Space', 'A'], ['Dash, hold to sprint', 'Shift, right mouse, K', 'B, RT'], ['Skill', 'E', 'Y'], ['Burst', 'Q', 'LT'], ['Swap hero', '1, 2, Tab', 'LB, RB'], ['Lock on', 'F, middle mouse', 'Right stick press'], ['Mute', 'M', ''], ['Reduce flashes', 'B', '']];
-  const TOUCHKEYS = [['Move', 'Drag on the left half'], ['Look', 'Drag on the right half'], ['Attack', 'Tap the big button'], ['Charged attack', 'Hold the big button'], ['Plunge', 'Jump, then attack'], ['Dash', 'Tap dash, hold to sprint'], ['Swap hero', 'Swap button or a portrait']];
+  const KEYS = [['Move', 'WASD', 'Left stick'], ['Look', 'Mouse', 'Right stick'], ['Attack', 'Left mouse, J', 'X'], ['Charged attack', 'Hold attack', 'Hold X'], ['Plunge', 'Attack in the air', 'X in the air'], ['Jump', 'Space', 'A'], ['Dash, hold to sprint', 'Shift, right mouse, K', 'B, RT'], ['Air dash', 'Dash in the air', 'B or RT in the air'], ['Show the mouse', 'Hold Alt', 'Menu'], ['Skill', 'E', 'Y'], ['Burst', 'Q', 'LT'], ['Swap hero', '1, 2, Tab', 'LB, RB'], ['Lock on', 'F, middle mouse', 'Right stick press'], ['Mute', 'M', ''], ['Reduce flashes', 'B', '']];
+  const TOUCHKEYS = [['Move', 'Drag on the left half'], ['Look', 'Drag on the right half'], ['Attack', 'Tap the big button'], ['Charged attack', 'Hold the big button'], ['Plunge', 'Jump, then attack'], ['Dash', 'Tap dash, hold to sprint'], ['Air dash', 'Jump, then dash'], ['Swap hero', 'Swap button or a portrait']];
   let pauseM = null;
   function pause({ onResume, onRestart, onTitle, settings = {}, onSetting } = {}) {
     if (pauseM) return;

@@ -16,14 +16,14 @@ export function createInput(el){
         for(const[a,b]of PAD){ const p=!!gp.buttons[b]?.pressed, k=a+b; if(p&&!padPrev[k]){lastDevice='pad'; a==='pause'?I.onPause?.():I.press(a)} if(!p&&padPrev[k])I.release(a); padPrev[k]=p; } }
       if(I.virtual){x+=I.virtual.x;y+=I.virtual.y}
       const n=Math.hypot(x,y); if(n>1){x/=n;y/=n} I.move.x=enabled?x:0; I.move.y=enabled?y:0; I.look.x=enabled?lx*I.sens:0; I.look.y=enabled?ly*I.sens*(I.invertY?-1:1):0; lx=ly=0; } };
-  addEventListener('keydown',e=>{ if(e.target.closest?.('input,select,textarea'))return; const a=KEYS[e.code]; if(a==='pause'){ if(!e.repeat)I.onPause?.(); return } if(a==='mute'){ if(!e.repeat)I.onMute?.(); return } if(a==='flash'){ if(!e.repeat)I.onFlash?.(); return }
+  addEventListener('keydown',e=>{ if(e.target.closest?.('input,select,textarea'))return; if(e.code.startsWith('Alt')&&enabled){ e.preventDefault(); if(!e.repeat){I.free=true;I.unlock()} return } /* hold Alt: mouse pointer without pausing */ const a=KEYS[e.code]; if(a==='pause'){ if(!e.repeat)I.onPause?.(); return } if(a==='mute'){ if(!e.repeat)I.onMute?.(); return } if(a==='flash'){ if(!e.repeat)I.onFlash?.(); return }
     if(!enabled)return; if(a||MOVE[e.code]||LOOK[e.code])e.preventDefault(); if(e.repeat)return; lastDevice='kb'; down.add(e.code); if(a)I.press(a); });
-  addEventListener('keyup',e=>{ down.delete(e.code); if(KEYS[e.code])I.release(KEYS[e.code]); });
-  addEventListener('blur',()=>{down.clear(); for(const k in held)held[k]=false;});
+  addEventListener('keyup',e=>{ if(e.code.startsWith('Alt')&&I.free){ e.preventDefault(); I.free=false; if(enabled)I.lock(); } down.delete(e.code); if(KEYS[e.code])I.release(KEYS[e.code]); });
+  addEventListener('blur',()=>{I.free=false;down.clear(); for(const k in held)held[k]=false;});
   el.addEventListener('mousedown',e=>{ if(!enabled||lastDevice==='touch')return; if(!document.pointerLockElement){I.lock(); if(document.pointerLockElement===null&&e.button!==0)return} lastDevice='kb'; I.press(['attack','lock','dash'][e.button]||'x'); });
   addEventListener('mouseup',e=>I.release(['attack','lock','dash'][e.button]||'x'));
   addEventListener('mousemove',e=>{ if(document.pointerLockElement===el&&enabled){lx+=e.movementX;ly+=e.movementY} });
   addEventListener('contextmenu',e=>e.preventDefault());
-  document.addEventListener('pointerlockchange',()=>{ if(!document.pointerLockElement&&enabled&&lastDevice==='kb')I.onUnlock?.(); });
+  document.addEventListener('pointerlockchange',()=>{ if(!document.pointerLockElement&&enabled&&!I.free&&lastDevice==='kb')I.onUnlock?.(); });
   return I;
 }

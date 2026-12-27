@@ -491,3 +491,15 @@
 .portrait .ra{flex-wrap:wrap}.portrait .ra .btn{flex:1}
 
 @media (prefers-reduced-motion:reduce){.title .art,.dive::after,.liq .wv,.sk .halo,.rays,.lock path{stroke-width:2.6}.lock svg{animation:none!important}.lowhp .low{animation:none}}
+
+/* maker's credit */
+.credit{left:calc(1rem + var(--sl));bottom:calc(.6rem + var(--sb));z-index:10;display:flex;align-items:center;gap:.15rem;height:1.9rem;padding:0 .35rem 0 .75rem;border-radius:1rem;background:rgba(26,20,64,.6);font-size:.8rem;line-height:1;white-space:nowrap;pointer-events:none}
+.credit span{opacity:.92;margin-right:.35rem}
+.credit a{pointer-events:auto;display:flex;align-items:center;gap:.3rem;height:1.9rem;padding:0 .32rem;color:var(--ivory);text-decoration:none;transition:color .15s}
+.credit a:hover,.credit a:focus-visible{color:var(--gold)}
+.credit svg{width:1.1rem;height:1.1rem}
+.credit .ig{color:var(--gold)}.credit .ig:hover{color:#fff}
+.touch .credit{font-size:.86rem}
+.portrait .credit{left:50%;transform:translateX(-50%);bottom:calc(.35rem + var(--sb))}
+.portrait .acts,.portrait .stick{translate:0 -1.9rem}
+.portrait .vit{translate:0 -1.6rem}

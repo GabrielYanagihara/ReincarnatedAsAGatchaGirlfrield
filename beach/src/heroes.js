@@ -79,7 +79,7 @@ class Hero {
     for(const o of N) if(o.w<1) o.w=Math.min(1,o.w+(o.fade>0?dt/o.fade:1));
     if(c.w>=1&&N.length>1){ for(const o of N) if(o!==c) o.a.stop(); N.length=0; N.push(c); }
     let rest=1; for(let i=N.length-1;i>=0;i--){ const o=N[i], k=i===0?1:o.w*o.w*(3-2*o.w); o.a.setEffectiveWeight(rest*k); rest*=1-k;
-      const ref=this.meta.speeds?.[o.name]; o.a.setEffectiveTimeScale(o.speed*(ref&&speed>.3&&o===c?clamp(speed/ref,.6,1.5):1)); }
+      const ref=this.meta.speeds?.[o.name]; o.a.setEffectiveTimeScale(o.speed*(ref&&speed>.3&&o===c?clamp(speed/ref,.6,1.8):1)); }
     this.mixer.update(dt);
     if(!c.loop&&!c.done&&c.a.time>=c.a.getClip().duration-1e-3){ c.done=true; const f=c.onEnd; c.onEnd=null; f&&f(this); }
   }
