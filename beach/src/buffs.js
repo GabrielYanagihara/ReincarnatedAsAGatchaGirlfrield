@@ -13,7 +13,7 @@
 //   critDmg           1.6   x     Damage multiplier of a critical hit (total, not bonus).
 //   atkSpeed          1     x     Playback speed of normal and charged attacks.
 //   skillDmgMul       1     x     Damage of Ace Serve hits and House Special ticks.
-//   burstDmgMul       1     x     Damage of Match Point (spike and Sunlit Sand) and Happy Hour ticks.
+//   burstDmgMul       1     x     Damage of Aloha Serve (spike and Sunlit Sand) and Happy Hour ticks.
 //   plungeMul         1     x     Damage of plunge attacks.
 //   plungeRadiusMul   1     x     Radius of plunge attacks.
 //   rallyMax          20    count Maximum Rally stacks.
@@ -131,10 +131,10 @@ export const BUFFS = [
     text: (l) => `Full Bloom damage +${35 * l}%`, apply: (s, l) => { s.bloomMul += .35 * l; } },
   { id: 'gardenParty', name: 'Garden Party', stars: 4, max: 3, who: 'both',
     icon: S(`${petals(17, 19, 13, 6)}${petals(34, 32, 11, 5)}<path d="M33 7c4 1 7 4 8 8M7 33c1 4 4 7 8 8"/>`),
-    text: (l) => `Full Bloom area +${(.8 * l).toFixed(1)} m and re-soaks ${l} nearby crab${l > 1 ? 's' : ''}`, apply: (s, l) => { s.bloomRadius += .8 * l; s.bloomChain += l; s.soakTime += l; } },
+    text: (l) => `Full Bloom area +${(.8 * l).toFixed(1)} m and re-soaks ${l} nearby ${l > 1 ? 'enemies' : 'enemy'}`, apply: (s, l) => { s.bloomRadius += .8 * l; s.bloomChain += l; s.soakTime += l; } },
   { id: 'extraBounce', name: 'One More Bounce', stars: 4, max: 3, who: 'kyla',
     icon: S(`<path d="M4 40c3-16 9-22 14 0 3-13 8-17 12 0 2-7 4-11 6-14" stroke-dasharray="3 4"/><circle ${f} cx="37" cy="15" r="8"/><path d="M4 44h40"/>`),
-    text: (l) => `Ace Serve hits ${2 * l} more crabs, skill damage +${10 * l}%`, apply: (s, l) => { s.serveBounces += 2 * l; s.skillDmgMul += .10 * l; } },
+    text: (l) => `Ace Serve hits ${2 * l} more enemies, skill damage +${10 * l}%`, apply: (s, l) => { s.serveBounces += 2 * l; s.skillDmgMul += .10 * l; } },
   { id: 'splashZone', name: 'You Are In The Splash Zone', stars: 4, max: 3, who: 'gabe',
     icon: S(`<ellipse ${f} cx="24" cy="35" rx="19" ry="8"/><ellipse cx="24" cy="35" rx="10" ry="4"/><path ${f} d="M24 5c5 7 7 10 7 14a7 7 0 0 1-14 0c0-4 2-7 7-14Z"/><path d="M10 17v4M38 17v4"/>`),
     text: (l) => `Gabe's fields are ${20 * l}% wider`, apply: (s, l) => { s.fieldRadiusMul += .20 * l; } },
@@ -149,7 +149,7 @@ export const BUFFS = [
     text: (l) => `${pct(.015 * l)} of damage dealt returns as HP`, apply: (s, l) => { s.lifesteal += .015 * l; } },
   { id: 'prickly', name: 'Pineapple Personality', stars: 4, max: 3, who: 'both',
     icon: S(`<path ${f} d="M24 18c8 0 12 6 12 13s-5 13-12 13-12-6-12-13 4-13 12-13Z"/><path d="M15 24l16 17M12 32l10 11M20 19l15 15M33 24 17 41M36 32 26 43M28 19 13 34"/><path d="M24 18c-7-2-9-6-9-9 4 0 7 2 9 9 0-7 0-11 0-14 0 3 0 7 0 14 2-7 5-9 9-9 0 3-2 7-9 9Z"/>`),
-    text: (l) => `Getting hit deals ${150 * l}% ATK back to nearby crabs`, apply: (s, l) => { s.thorns += 1.5 * l; } },
+    text: (l) => `Getting hit deals ${150 * l}% ATK back to nearby enemies`, apply: (s, l) => { s.thorns += 1.5 * l; } },
   { id: 'groupChat', name: 'Group Chat Hype', stars: 4, max: 3, who: 'both',
     icon: S(`<path ${f} d="M9 6h30a5 5 0 0 1 5 5v19a5 5 0 0 1-5 5H24l-10 8v-8H9a5 5 0 0 1-5-5V11a5 5 0 0 1 5-5Z"/><path ${solid} d="M24 11l9 9h-5v9h-8v-9h-5Z"/>`),
     text: (l) => `Rally stacks up to ${20 + 10 * l}, +${pct(.0025 * l)} more damage per stack`, apply: (s, l) => { s.rallyMax += 10 * l; s.rallyPerStack += .0025 * l; } },

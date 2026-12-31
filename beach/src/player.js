@@ -102,7 +102,7 @@ export function createParty(G,vis,clips){
     // locomotion
     const B=P.act,free2=!B||(B.name==='dash'); let sp=0; const sprint=P.sprint&&inp.held('dash')&&moving&&P.stamina>0; if(!inp.held('dash')&&!P.dashing)P.sprint=false;
     if(B?.name==='dash'){ const k=1-Math.min(1,B.t/.35); sp=4+14*k; P.vel.x=Math.sin(P.yaw)*sp;P.vel.z=Math.cos(P.yaw)*sp; if(s.dashTrail>0)G.trailBurn(dt); }
-    else if(!B&&moving){ if(sprint){P.stamina=Math.max(0,P.stamina-15*dt);P.staT=.6; if(s.dashTrail>0)G.trailBurn(dt)} sp=(sprint?8.2:6)*s.moveSpeed; const ty=Math.atan2(m.x,m.z); P.yaw+=wrap(ty-P.yaw)*(1-Math.exp(-15*dt)); const ac=P.grounded?14:4; P.vel.x=M.damp(P.vel.x,m.x*sp*G.moveMag,ac,dt);P.vel.z=M.damp(P.vel.z,m.z*sp*G.moveMag,ac,dt); }
+    else if(!B&&moving){ if(sprint){P.stamina=Math.max(0,P.stamina-15*dt);P.staT=.6; if(s.dashTrail>0)G.trailBurn(dt)} sp=(sprint?8.2:6)*s.moveSpeed*(P.grounded?G.gooSlow||1:1); const ty=Math.atan2(m.x,m.z); P.yaw+=wrap(ty-P.yaw)*(1-Math.exp(-15*dt)); const ac=P.grounded?14:4; P.vel.x=M.damp(P.vel.x,m.x*sp*G.moveMag,ac,dt);P.vel.z=M.damp(P.vel.z,m.z*sp*G.moveMag,ac,dt); }
     else { const f=P.grounded?12:1.5; P.vel.x=M.damp(P.vel.x,0,f,dt);P.vel.z=M.damp(P.vel.z,0,f,dt); }
     if(!P.grounded){ if(P.float){P.vel.y=M.damp(P.vel.y,0,4.2,dt)} else if(P.act?.air)P.vel.y=0; else if(!(P.act?.name==='plunge'&&P.act.t<P.act.hover))P.vel.y-=22*dt; P.airT+=dt; }
     P.pos.addScaledVector(P.vel,dt); if(P.pos.y<=0&&P.vel.y<=0){ if(!P.grounded&&P.act?.name!=='plunge'){ au().play('land',{vol:.5});vfx().dust(P.pos,fwd(),.7); if(!P.act)P.landT=.12 } P.pos.y=0;P.vel.y=0;if(P.act?.name!=='plunge')P.grounded=true;P.airT=0; }

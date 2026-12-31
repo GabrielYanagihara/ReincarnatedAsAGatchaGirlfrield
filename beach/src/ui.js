@@ -8,7 +8,7 @@ import { buffById } from './buffs.js';
 
 const A = new URL('../assets/ui/', import.meta.url).href;
 const HERO = {
-  kyla: { name: 'Kyla', skill: 'Ace Serve', burst: 'Match Point', role: 'Sun spiker' },
+  kyla: { name: 'Kyla', skill: 'Ace Serve', burst: 'Aloha Serve', role: 'Sun spiker' },
   gabe: { name: 'Gabe', skill: 'House Special', burst: 'Happy Hour', role: 'Emerald alchemist' },
 };
 const OTHER = { kyla: 'gabe', gabe: 'kyla' };
@@ -189,7 +189,7 @@ export function createUI(ctx = {}) {
   const wv = $(hud, '.wave'), bs = $(hud, '.bossbar');
   const WV = { n: wText($(wv, '.emb b')), t: wText($(wv, '.t1')), k: wText($(wv, '.k')), c: wText($(wv, '.c')), f: wProp($(wv, '.f'), 'stroke-dashoffset'), bn: wText($(bs, '.nm')), bh: wProp($(bs, '.hp'), '--k'), bg: wProp($(bs, '.gh'), '--k'), bon: wCls(hud, 'hasboss'), ben: wCls(bs, 'rage') };
   function setWave(o) {
-    WV.n(String(o.n)); WV.t(o.left > 0 ? `${o.left} crab${o.left === 1 ? '' : 's'} left` : 'Wave clear'); WV.k(String(o.kills ?? 0)); WV.c(clock(o.time || 0));
+    WV.n(String(o.n)); WV.t(o.left > 0 ? `${o.left} ${o.unit || 'crab'}${o.left === 1 ? '' : 's'} left` : 'Wave clear'); WV.k(String(o.kills ?? 0)); WV.c(clock(o.time || 0));
     WV.f(Math.round(100 * clamp(o.total ? o.left / o.total : 0, 0, 1)));
     const b = o.boss; WV.bon(b); if (bs.hidden === !!b) bs.hidden = !b;
     if (b) { const k = q(b.hp / b.max, 600); WV.bn(b.name); WV.bh(k); WV.bg(k); WV.ben(k <= .4); }
@@ -294,7 +294,7 @@ export function createUI(ctx = {}) {
     const el = h(`<div class="menu title"><picture><source media="(max-aspect-ratio: 9/10)" srcset="${A}key_v.webp"><img class="art" src="${A}key_h.webp" alt="Kyla and Gabe on a terrace above the clouds"></picture><div class="shade"></div>
       <div class="tl"><h1><img src="${A}title.webp" alt="The Time I was Reincarnated As a Gatcha Girlfriend"></h1><p class="sub">${divider}<span>Endless Summer</span></p></div>
       <div class="tb0"><button type="button" class="dive" data-first><span>${touch ? 'Tap' : 'Click'} to dive in</span></button>
-      ${best && best.wave ? `<p class="best">Best run: wave <b>${best.wave}</b>${best.time ? `, ${clock(best.time)}` : ''}${best.kills ? `, ${num(best.kills)} crabs` : ''}</p>` : `<p class="best">${touch ? 'Two heroes, endless crabs' : 'Two heroes, endless crabs. Headphones on.'}</p>`}</div></div>`);
+      ${best && best.wave ? `<p class="best">Best run: wave <b>${best.wave}</b>${best.time ? `, ${clock(best.time)}` : ''}${best.kills ? `, ${num(best.kills)} monsters` : ''}</p>` : `<p class="best">${touch ? 'Two heroes, endless monsters' : 'Two heroes, endless monsters. Headphones on.'}</p>`}</div></div>`);
     const go = () => { if (!titleM) return; const m = titleM; titleM = null; m.close(700); onStart?.(); };
     el.onclick = go; titleM = openMenu(el, { onKey: (e) => { if (['Enter', ' ', 'Spacebar'].includes(e.key) && !e.repeat) { go(); return true; } } });
     $(el, '.dive').focus({ preventScroll: true });
@@ -419,7 +419,7 @@ export function createUI(ctx = {}) {
     const st = (label, v, f) => `<div><dt>${label}</dt><dd data-v="${v}" data-f="${f}">0</dd></div>`;
     const el = h(`<div class="menu results" role="dialog" aria-modal="true" aria-label="Run over"><div class="bg"></div><div class="panel">${frame}
       <div class="rh"><p>The tide wins this time</p>${divider}<div class="big"><span>Wave</span><b>${wave}</b></div>${isBest ? `<p class="pb">${STAR}New best run${STAR}</p>` : best?.wave ? `<p class="pb old">Best run: wave ${best.wave}</p>` : ''}</div>
-      <div class="rm"><dl>${st('Time', time, 'c')}${st('Crabs', kills, 'n')}${st('Best combo', bestCombo, 'n')}${st('Damage', damage, 'n')}</dl>
+      <div class="rm"><dl>${st('Time', time, 'c')}${st('Monsters', kills, 'n')}${st('Best combo', bestCombo, 'n')}${st('Damage', damage, 'n')}</dl>
       ${list.length ? `<div class="chips" aria-label="Buffs this run">${list.map(chip).join('')}</div>` : ''}
       <div class="ra"><button type="button" class="btn go" data-first>Run it back</button><button type="button" class="btn" data-a="t">Title screen</button></div></div></div></div>`);
     const close = (f) => { const m = resM; if (!m) return; resM = null; m.close(260); f?.(); };
@@ -464,7 +464,7 @@ export function createUI(ctx = {}) {
     el: root, get isTouch() { return touch; }, get menuOpen() { return stack.length > 0; },
     title, loading, intro, setHeroes, setWave, combo, toast, burstCutIn, chooseBuff, pause, ownedBuffs, results,
     hud(show) { hudOn = !!show; hud.hidden = false; hud.classList.toggle('on', hudOn); hud.inert = !hudOn; if (!hudOn) { V.ston(false); lkOn(false); } },
-    waveBanner(n, { boss } = {}) { banner(boss ? `<small>Wave ${n}</small><b>${esc(typeof boss === 'string' ? boss : boss.name || 'The Big Pinch')}</b>${divider}` : `<b>Wave ${n}</b>${divider}`, boss ? 'boss' : '', boss ? 2.6 : 1.9); },
+    waveBanner(n, { boss, title } = {}) { banner(boss ? `<small>Wave ${n}</small><b>${esc(typeof boss === 'string' ? boss : boss.name || 'The Big Pinch')}</b>${divider}` : title ? `<small>Wave ${n}</small><b>${esc(title)}</b>${divider}` : `<b>Wave ${n}</b>${divider}`, boss ? 'boss' : '', boss ? 2.6 : 1.9); },
     waveClear(n) { banner(`<b>Wave ${n} cleared</b>${divider}`, 'clear', 1.7); },
     damage(x, y, { value, crit = false, element = 'phys' } = {}) {
       if (!Number.isFinite(value) || !(x > -80 && x < W + 80 && y > -80 && y < H + 80)) return; const n = spawn(), heal = element === 'heal';

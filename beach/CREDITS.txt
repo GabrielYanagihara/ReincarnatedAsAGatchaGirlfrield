@@ -7,7 +7,7 @@ Engine: three.js, MIT licence (vendor/three/LICENSE)
 Fonts: Fraunces and DM Sans, SIL Open Font License (assets/ui/*-OFL.txt)
 3D models: made with Meshy and Blender
 Art: made with OpenAI image generation
-Voices: Qwen3-TTS (invented voices, not real people)
+Voices: Kyla and Gabe, recorded by themselves
 Sound effects: synthesised, some layered with MOSS-SoundEffect
 Music: original, synthesised for this game
 Code: written with Claude
