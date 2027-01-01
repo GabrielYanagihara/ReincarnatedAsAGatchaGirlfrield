@@ -308,7 +308,7 @@ export function createUI(ctx = {}) {
   }
   function title({ onStart, best } = {}) {
     loading(1); titleM?.close(0);
-    const el = h(`<div class="menu title"><picture><source media="(max-aspect-ratio: 9/10)" srcset="${A}key_v.webp"><img class="art" src="${A}key_h.webp" alt="Kyla and Gabe on a terrace above the clouds"></picture><div class="shade"></div>
+    const el = h(`<div class="menu title"><picture><source media="(max-aspect-ratio: 9/10)" srcset="${A}key_v.webp"><img class="keyart" src="${A}key_h.webp" alt="Kyla and Gabe on a terrace above the clouds"></picture><div class="shade"></div>
       <div class="tl"><h1><img src="${A}title.webp" alt="The Time I was Reincarnated As a Gatcha Girlfriend"></h1><p class="sub">${divider}<span>Endless Summer</span></p></div>
       <div class="tb0"><button type="button" class="dive" data-first><span>${touch ? 'Tap' : 'Click'} to dive in</span></button>
       ${best && best.wave ? `<p class="best">Best run: wave <b>${best.wave}</b>${best.time ? `, ${clock(best.time)}` : ''}${best.kills ? `, ${num(best.kills)} monsters` : ''}</p>` : `<p class="best">${touch ? 'Two heroes, endless monsters' : 'Two heroes, endless monsters. Headphones on.'}</p>`}</div></div>`);
