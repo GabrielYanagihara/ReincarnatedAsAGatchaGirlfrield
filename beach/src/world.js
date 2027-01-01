@@ -216,13 +216,16 @@ void main(){ vec2 p=vW.xz; float d=shoreD(p), t=uTime; float lead=d+swash(p.x)+(
   const windDepth = o => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide, ...o }); m.onBeforeCompile = s => windVS(s, true); m.customProgramCacheKey = () => 'wdepth' + (o?.map ? 1 : 0); return m; };
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), one = C(0xffffff);
   const inst = (g, m, list, { cast = false, recv = false, depth, name = '' } = {}) => { if (!list.length) return; const o = new THREE.InstancedMesh(g, m, list.length); list.forEach((t, i) => { const s = t.s ?? 1; M.compose(V(t.x, t.y ?? heightAt(t.x, t.z), t.z), Q.setFromEuler(E.set(t.rx || 0, t.ry || 0, t.rz || 0, 'YXZ')), V(s * (t.sx || 1), s * (t.sy || 1), s)); o.setMatrixAt(i, M); if (t.c) o.setColorAt(i, t.c); else if (list.some(q => q.c)) o.setColorAt(i, one); }); o.castShadow = cast; o.receiveShadow = recv; if (depth) o.customDepthMaterial = depth; o.name = name; o.computeBoundingSphere(); o.boundingSphere.radius += 1; group.add(o); return o; };
-  const blockers = [], block = (x, z, r) => blockers.push({ x, z, r }), R = rand(11);
+  const trees = [], blockers = [], block = (x, z, r) => blockers.push({ x, z, r }), R = rand(11);
 
   // ---------- palms ----------
   { const mat = windMat({ rim: .05, shade: 0x86a07c }, 'palm'), dep = windDepth(), G = [[1, 8.2, 3.1], [2, 6.6, 2.0], [3, 9.8, 2.2]].map(a => palmGeo(...a, ...(low ? [12, 10] : []))), far = low ? palmGeo(4, 8.4, 1.8, 10, 7) : palmGeo(4, 8.4, 1.8, 12, 9);
     // near rim: [x,z,variant,lean heading (deg from +X towards -Z),scale]
     const near = [[30.5, -14, 0, 150, 1], [33.5, -9, 2, 120, .95], [36, -17, 1, 75, 1.05], [32.5, 9, 1, 160, 1], [31, 20, 0, 200, .95], [36, 14, 2, 100, 1], [-31.5, -11.5, 2, 50, .92], [-34.5, -6, 0, 20, 1], [-36, -17, 1, 80, 1], [-32, 13, 1, 10, 1.05], [-30, 21, 0, 330, .95], [-37, 6, 2, 60, 1], [19, 31, 2, 210, .9], [-9, 34, 0, 260, .9]];
     for (const [i, g] of G.entries()) for (const sd of [1, -1]) inst(g, mat, near.filter(n => n[2] === i && (n[0] > 0 ? 1 : -1) === sd).map(([x, z, , a, s]) => (block(x, z, .45), { x, z, ry: a * D2R, s, y: heightAt(x, z) - .1 })), { cast: true, depth: dep, name: 'palmsNear' });
+    // arena palms: short, leaning a little, no cast shadow (shade.js draws the shade straight under the crown where it heals)
+    const ag = palmGeo(7, 6.1, 1.5, ...(low ? [12, 10] : [])), arena = [[-13, -7, 35, 1], [13.5, 5, 205, 1.06], [-8.5, 14.5, 330, 1.02], [10, -14.5, 120, .98]];
+    inst(ag, mat, arena.map(([x, z, a, s]) => { const ry = a * D2R, L = (1.5 + Math.sin(3.1) * .22) * s; block(x, z, .3); trees.push({ x, z, sx: x + Math.cos(ry) * L, sz: z - Math.sin(ry) * L, top: 5.6 * s }); return { x, z, ry, s, y: heightAt(x, z) - .1 }; }), { name: 'palmsArena' });
     const park = [], left = []; for (let i = 0; i < (low ? 14 : 27); i++) { const x = lerp(-62, 58, R()), z = 38 + R() * 62; if (Math.abs(x) < 6 && z < 50) continue; park.push({ x, z, ry: R() * 6.28, s: .85 + R() * .5 }); } for (let i = 0; i < (low ? 9 : 17); i++) { const x = -50 - R() * 62, z = lerp(-58, 34, R()); if (shoreD(x, z) < -7) left.push({ x, z, ry: R() * 6.28, s: .85 + R() * .5 }); }
     for (const p of [...park, ...left]) shade.push([p.x - 1.5, p.z, 3.4 * p.s, .55]); inst(far, mat, park, { name: 'palmsPark' }); inst(far, mat, left, { name: 'palmsLeft' }); }
   // ---------- shade trees + shrubs ----------
@@ -280,6 +283,6 @@ void main(){ vec2 p=vW.xz; float d=shoreD(p), t=uTime; float lead=d+swash(p.x)+(
   function update(dt, time) { U.uTime.value = time ?? U.uTime.value + dt; const t = U.uTime.value; boats.position.y = Math.sin(t * .8) * .12; }
   function clampToArena(v, radius = 0) { const m = ARENA - radius, r = Math.hypot(v.x, v.z); if (r > m) { const k = (m + Math.min((r - m) * .5, .4)) / r; v.x *= k; v.z *= k; } return v; }
   const introPath = [{ pos: V(104, 30, -205), look: V(-8, 4, 0), t: 0 }, { pos: V(58, 13, -132), look: V(-4, 3, 0), t: 1.5 }, { pos: V(27, 5.5, -66), look: V(-4, 2.5, 4), t: 2.9 }, { pos: V(24, 5, -14), look: V(-4, 2, 2), t: 4.1 }, { pos: V(15, 4.6, 11), look: V(-5, 2.4, -14), t: 5.1 }, { pos: V(0, 2.5, 6), look: V(0, 1.5, -4), t: 6 }];
-  mood(0); return { group, update, heightAt, clampToArena, blockers, sunDir, sun, introPath, mood, ready: Promise.all(jobs), radius: ARENA, waterY: WATER_Y, shoreD, lawnD, uniforms: U };
+  mood(0); return { group, update, heightAt, clampToArena, blockers, trees, sunDir, sun, introPath, mood, ready: Promise.all(jobs), radius: ARENA, waterY: WATER_Y, shoreD, lawnD, uniforms: U };
 }
 const CLOUDS = [[15, 65, 500, 500], [500, 185, 1062, 462], [1092, 205, 1500, 460], [20, 712, 520, 842], [578, 688, 915, 848], [962, 632, 1510, 880]]; // pixel rects in clouds.webp

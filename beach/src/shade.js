@@ -1,0 +1,32 @@
+// Palms inside the arena. Shade heals the active hero from a small store; stay too long (or let monsters crowd in) and a coconut drops.
+import * as THREE from 'three'; import {toonMaterial,addOutline} from './toon.js';
+export const SHADE={ r:2.7, heal:.022, store:.13, refill:16, linger:2.3, fall:1.05, hitR:1.55, crowd:3 };
+const VS=`attribute vec2 aP; varying vec2 vP; void main(){ vP=aP; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
+const FS=`varying vec2 vP; uniform float uT,uFill,uIn;
+float h(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5453);}
+void main(){ float r=length(vP),a=atan(vP.y,vP.x)+.05*sin(uT*.8+r*3.); a+=.03*sin(uT*1.1+r*4.); float N=13.,q=a/6.28318*N,id=floor(q),len=.80+.17*h(vec2(id,3.)),across=abs(fract(q)-.5+.18*(h(vec2(id,7.))-.5))*6.28318/N*r,u=clamp(r/len,0.,1.);
+ float w=(.155*pow(sin(3.1416*pow(u,.72)),.8)+.012)*(.62+.38*smoothstep(.25,.6,fract(r*15.-across*5.))); float body=smoothstep(.022,-.012,across-w)*step(r,len); body=max(body,1.-smoothstep(.12,.24,r)); float al=body*.56+.13*(1.-smoothstep(.55,.95,r))*(1.-body);
+ vec3 c=vec3(.10,.065,.13); float ring=smoothstep(.045,.0,abs(r-.955))*step(fract((atan(vP.x,-vP.y)/6.28318)+.5),uFill); vec2 g=vP*7.,ci=floor(g); float s=h(ci),l=fract(uT*.35+s*9.); float mote=step(.74,s)*smoothstep(.16,.0,length(fract(g)-.5))*sin(l*3.1416)*uFill*(1.-smoothstep(.8,.95,r));
+ vec3 hc=vec3(.45,1.15,.62); c=mix(c,hc,clamp(ring*(.55+.45*uIn)+mote*.8,0.,1.)); al=max(al,max(ring*(.5+.4*uIn),mote*.85)); if(al<.01)discard; gl_FragColor=vec4(c,al); }`;
+export function createShade(G){
+  const W=G.world,trees=(W.trees||[]).map(t=>({...t,store:SHADE.store,linger:0,rest:0,crowdT:4+Math.random()*5,shown:0})), drops=[],free=[]; let healT=0,told=false;
+  for(const t of trees){ const R=SHADE.r,rings=8,seg=40,P=[],A=[],I=[]; for(let i=0;i<=rings;i++)for(let k=0;k<=seg;k++){ const r=i/rings*1.02,a=k/seg*6.28318,x=Math.cos(a)*r,z=Math.sin(a)*r,wx=t.sx+x*R,wz=t.sz+z*R; P.push(wx,W.heightAt(wx,wz)+.03,wz);A.push(x,z); if(i<rings&&k<seg){const o=i*(seg+1)+k;I.push(o,o+1,o+seg+1,o+1,o+seg+2,o+seg+1)} }
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aP',new THREE.Float32BufferAttribute(A,2));g.setIndex(I);g.computeBoundingSphere();
+    t.u={uT:{value:t.x},uFill:{value:1},uIn:{value:0}}; const m=new THREE.Mesh(g,new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:FS,uniforms:t.u,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8})); m.name='shade'; G.scene.add(m); }
+  const geo=new THREE.IcosahedronGeometry(.24,3); { const p=geo.attributes.position; for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)*1.14); geo.computeVertexNormals(); } const mat=toonMaterial({color:0x7a4a26,rim:.6,rimColor:0xffc27a});
+  const coco=()=>{ const c=free.pop(); if(c){c.m.visible=true;return c} const m=new THREE.Mesh(geo,mat); m.castShadow=true; G.scene.add(m); for(const o of addOutline(m,{width:.018,color:0x2a140a}))m.add(o); return{m,b:new THREE.Vector3()}; };
+  function drop(t,x,z){ const c=coco(); c.t=0;c.from=t;c.b.set(x,0,z);c.hit=false; c.m.position.set(x,t.top,z); c.tele=G.vfx.telegraph({shape:'circle',radius:SHADE.hitR,duration:SHADE.fall,pos:c.b,color:0xffa52e}); drops.push(c); G.audio.play('throw',{vol:.5,pitch:.7,pan:G.pan(c.b)}); }
+  function land(c){ const p=G.party.pos,n=G.wave; G.vfx.slam(c.b,{radius:SHADE.hitR,element:'phys'}); G.audio.play('hit_heavy',{pitch:1.35,vol:.8,pan:G.pan(c.b)}); G.shake(.22);
+    if(p.y<1.4&&Math.hypot(p.x-c.b.x,p.z-c.b.z)<SHADE.hitR+.1)G.hurt(70+Math.min(150,n*9),c.b,{kb:5});
+    for(const e of G.enemies.list)if(e.alive&&!e.hidden&&Math.hypot(e.pos.x-c.b.x,e.pos.z-c.b.z)<SHADE.hitR+.6+e.r*.6){ const big=e.def.boss||e.def.nest; G.hit(e,{raw:big?e.maxHp*.03:180+e.maxHp*.35,element:'phys',power:2.6,kb:2,from:c.b}); if(e.alive&&!big&&!e.def.heavy)G.enemies.stunFor(e,1.5); if(!big||e.alive)G.ui.reaction?.(...G.toScreen(e.pos,e.h+.3),'BONK'); } }
+  const S={trees,drops,drop,
+    reset(){ for(const t of trees){t.store=SHADE.store;t.linger=0;t.rest=0} for(const c of drops){c.tele?.stop?.();c.m.visible=false;free.push(c)} drops.length=0; healT=0; },
+    /** keeps heroes and monsters out of the trunks */ push(v,r){ for(const t of trees){ const dx=v.x-t.x,dz=v.z-t.z,m=r+.3,q=dx*dx+dz*dz; if(q<m*m&&q>1e-6){const d=Math.sqrt(q);v.x=t.x+dx/d*m;v.z=t.z+dz/d*m} } },
+    update(dt,fighting){ const P=G.party,p=P.pos; S.push(p,.3); for(const e of G.enemies.list)if(e.alive&&!e.hidden&&!e.def.boss&&!e.def.nest)S.push(e.pos,Math.min(.7,e.r*.7));
+      for(const t of trees){ const inside=P.alive&&p.y<.6&&Math.hypot(p.x-t.sx,p.z-t.sz)<SHADE.r*.95; t.u.uT.value+=dt; t.u.uIn.value+=((inside?1:0)-t.u.uIn.value)*Math.min(1,dt*8); t.shown+=(t.store/SHADE.store-t.shown)*Math.min(1,dt*6); t.u.uFill.value=t.shown;
+        if(inside){ t.rest=0; if(fighting)t.linger+=dt; const h=P.h; if(t.store>0&&h.hp<h.max){ healT-=dt; if(healT<=0){ healT=.5; const f=Math.min(t.store,SHADE.heal*.5); t.store-=f; P.heal(h,f,true); if((t.beat=!t.beat)){G.vfx.heal(h.vis.root);G.audio.play('heal',{vol:.3})} } } if(!told&&fighting){told=true;G.ui.toast?.('Shade heals you, but watch for coconuts')} if(t.linger>SHADE.linger){t.linger=-SHADE.fall;drop(t,p.x+P.vel.x*.12,p.z+P.vel.z*.12)} }
+        else{ t.linger=Math.max(0,t.linger-dt*1.5); t.rest+=dt; if(t.rest>4)t.store=Math.min(SHADE.store,t.store+SHADE.store*dt/SHADE.refill); }
+        if(fighting&&(t.crowdT-=dt)<=0){ let n=0,x=0,z=0; for(const e of G.enemies.list)if(e.alive&&!e.hidden&&Math.hypot(e.pos.x-t.sx,e.pos.z-t.sz)<SHADE.r+e.r*.5){const w=e.def.boss||e.def.heavy?SHADE.crowd:1;n+=w;x+=e.pos.x*w;z+=e.pos.z*w} if(n>=SHADE.crowd){t.crowdT=7;drop(t,x/n,z/n)}else t.crowdT=.4; } }
+      for(let i=drops.length-1;i>=0;i--){ const c=drops[i]; c.t+=dt; const k=c.t/SHADE.fall; if(k<1){ const f=Math.max(0,(k-.42)/.58); c.m.position.y=c.from.top+(.2-c.from.top)*f*f+(k<.42?Math.sin(c.t*42)*.05:0); c.m.rotation.x+=dt*(k<.42?0:7); c.m.rotation.z+=dt*(k<.42?0:4); }
+        else{ if(!c.hit){c.hit=true;c.tele?.stop?.();land(c);c.vx=(Math.random()-.5)*4;c.vz=(Math.random()-.5)*4} const u=c.t-SHADE.fall; c.m.position.x+=c.vx*dt;c.m.position.z+=c.vz*dt;c.m.position.y=.2+Math.abs(Math.sin(u*6.5))*1.1*Math.max(0,1-u*1.1); c.m.rotation.x+=dt*8; const s=u>.8?Math.max(.001,1-(u-.8)*4):1; c.m.scale.setScalar(s); if(u>1.05){c.m.visible=false;c.m.scale.setScalar(1);drops.splice(i,1);free.push(c)} } } } };
+  return S; }

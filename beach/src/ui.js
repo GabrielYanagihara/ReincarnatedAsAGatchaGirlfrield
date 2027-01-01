@@ -46,7 +46,20 @@ const ICON = {
   clock: ic(`<circle ${F} cx="24" cy="25" r="16"/><path d="M24 15v10l7 4M19 4h10"/>`),
   dice: ic(`<path d="M10 19a15 15 0 0 1 27-3l3 4M40 11v9h-9M38 29a15 15 0 0 1-27 3l-3-4M8 37v-9h9"/><path ${SOL} d="M24 18q0 6 6 6-6 0-6 6 0-6-6-6 6 0 6-6Z"/>`),
 };
-const STAR = '<svg class="st" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0Q11.500 8.500 20 10 11.500 11.500 10 20 8.500 11.500 0 10 8.500 8.500 10 0Z"/></svg>';
+// One five-pointed star for every rating in the game (vector, never baked into art).
+const STAR = (() => { let d = ''; for (let i = 0; i < 10; i++) { const t = i * Math.PI / 5, k = i % 2 ? 5 : 10.6; d += `${i ? 'L' : 'M'}${(12 + Math.sin(t) * k).toFixed(2)} ${(12.8 - Math.cos(t) * k).toFixed(2)}`; } return `<svg class="st" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}Z"/></svg>`; })();
+const starRow = (n) => `<span class="stars" role="img" aria-label="${n} star">${STAR.repeat(n)}</span>`;
+// Buff paintings: assets/ui/buffs/<id>.webp for the summon cards, atlas.webp (8 x 5 cells, this order) for every small icon.
+// spare3 / spare4 / spare5 stand in for a buff that has no painting yet.
+const ART = 'spicyBowl plateLunch goldenHour mainCharacter serveDrills slippers coreDay shaveIce powerBank spf cannonball musubi sunburn topShelf spare3 fullSend gardenParty extraBounce splashZone lastCall seenInstantly hydrated prickly groupChat hotSand pityTimer spare4 twinSuns mimosa shaka tagTeam guaranteed plotArmor endlessSummer spare5'.split(' ');
+const artId = (o) => ART.includes(o.id) ? o.id : 'spare' + o.stars, artUrl = (o) => `${A}buffs/${artId(o)}.webp`;
+const thumb = (o) => { const i = ART.indexOf(artId(o)); return `<i class="th" style="background-position:${(i % 8 / 7 * 100).toFixed(2)}% ${(i / 8 | 0) * 25}%"></i>`; };
+const tile = (o, cls = '', big = '') => `<span class="tile r${o.stars} ${cls}" aria-hidden="true"><span class="pic">${thumb(o)}${big}</span></span>`;
+// What an owned buff gives today: the whole line if it is short, otherwise only the numbers this pick would change.
+const nowText = (o, lv) => { const t = o.buff?.text; if (!lv || !t) return ''; const a = t(lv); if (a.length <= 30) return a; const n = (x) => x.match(/[+-]?\d+(?:\.\d+)?(?:%| \w+)?/g) || [], b = n(t(lv + 1)); return n(a).filter((x, i) => x !== b[i]).join(', '); };
+const held = new Map(); // keeps painted images decoded, so a card never pops in
+const hold = (url) => { let i = held.get(url); if (!i) { i = new Image(); i.decoding = 'async'; i.src = url; held.set(url, i); } return i.decode().catch(() => {}); };
+const pipRow = (lv, max, next) => `<span class="pips" aria-hidden="true">${Array.from({ length: max }, (_, j) => `<i class="${j < lv ? 'on' : next && j === lv ? 'nx' : ''}"></i>`).join('')}${lv + (next ? 1 : 0) > max ? '<b>+</b>' : ''}</span>`;
 const corner = '<svg viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" aria-hidden="true"><path d="M1 60V21C1 9 9 1 21 1h39"/><path d="M7 38c-1-16 9-30 26-30 8 0 13 5 13 11s-5 10-10 9-7-5-5-8 6-2 6 0"/><circle cx="10" cy="46" r="1.500" fill="currentColor" stroke="none"/></svg>';
 const frame = `<span class="frame" aria-hidden="true">${corner.repeat(4)}</span>`;
 const divider = `<svg class="divider" viewBox="0 0 320 28" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" aria-hidden="true"><path d="M150 21a10 10 0 0 1 20 0"/><path d="M160 6V2M150.500 10.500l-3-3M169.500 10.500l3-3M146 17l-4-1.500M174 17l4-1.500"/><path d="M188 21h128M132 21H4"/><path d="M188 21c2-8 13-9 15-3 1 4-4 6-6 3M132 21c-2-8-13-9-15-3-1 4 4 6 6 3"/><path d="M316 21l3 0M4 21H1" stroke-width="3"/></svg>`;
@@ -195,10 +208,11 @@ export function createUI(ctx = {}) {
     if (b) { const k = q(b.hp / b.max, 600); WV.bn(b.name); WV.bh(k); WV.bg(k); WV.ben(k <= .4); }
   }
   const normBuffs = (list) => Array.isArray(list) ? list.map((x) => ({ b: x.buff || (x.icon ? x : buffById(x.id)), level: x.level || x.lvl || 1 })).filter((x) => x.b) : Object.entries(list || {}).map(([id, level]) => ({ b: buffById(id), level })).filter((x) => x.b && x.level);
-  const chip = ({ b, level }) => `<span class="chip r${b.stars}" title="${esc(b.name)}">${b.icon}${level > 1 ? `<b>${level}</b>` : ''}</span>`;
+  const chip = ({ b, level }) => `<span class="chip r${b.stars}" title="${esc(b.name)}, level ${level}">${thumb(b)}${level > 1 ? `<b>${level}</b>` : ''}</span>`;
+  const byRank = (a, b) => b.b.stars - a.b.stars || b.level - a.level; // rarity first, then level
   let owned = [];
   function ownedBuffs(list) {
-    owned = normBuffs(list).sort((a, b) => b.b.stars - a.b.stars); const cap = 9, el = $(hud, '.own');
+    owned = normBuffs(list).sort(byRank); const cap = 9, el = $(hud, '.own');
     el.innerHTML = owned.slice(0, cap).map(chip).join('') + (owned.length > cap ? `<span class="chip more">+${owned.length - cap}</span>` : '');
   }
   const cmb = $(hud, '.combo'), cmbN = $(cmb, 'b'); let comboV = 0;
@@ -240,9 +254,9 @@ export function createUI(ctx = {}) {
     for (const e of list) { if (e === cur) continue; const r = e.getBoundingClientRect(), x = r.x + r.width / 2 - ax, y = r.y + r.height / 2 - ay, f = x * dx + y * dy; if (f < 6) continue; const d = f + Math.abs(x * dy) * 1.2 + Math.abs(y * dx) * 2.5; if (d < bd) { bd = d; best = e; } }
     best?.focus();
   }
-  function openMenu(el, { onKey, onBack, move, ok } = {}) {
+  function openMenu(el, { onKey, onBack, onTab, move, ok } = {}) {
     if (document.pointerLockElement) document.exitPointerLock?.();
-    const m = { el, onKey, onBack, move, ok, prev: document.activeElement }; stack.push(m); menus.append(el); root.classList.add('inmenu'); pad.start();
+    const m = { el, onKey, onBack, onTab, move, ok, prev: document.activeElement }; stack.push(m); menus.append(el); root.classList.add('inmenu'); pad.start();
     m.close = (ms = 260) => { const i = stack.indexOf(m); if (i < 0) return; stack.splice(i, 1); if (!stack.length) root.classList.remove('inmenu'); el.classList.add('bye'); el.inert = true; setTimeout(() => el.remove(), ms); m.prev?.isConnected && m.prev !== document.body ? m.prev.focus?.({ preventScroll: true }) : document.activeElement?.blur?.(); };
     return m;
   }
@@ -262,11 +276,12 @@ export function createUI(ctx = {}) {
     const tick = () => {
       id = 0; const m = top(); if (!m) { prev = null; return; } id = requestAnimationFrame(tick);
       const p = [...(navigator.getGamepads?.() || [])].find(Boolean); if (!p) return;
-      const b = (i) => !!p.buttons[i]?.pressed, x = b(15) || p.axes[0] > .6 ? 1 : b(14) || p.axes[0] < -.6 ? -1 : 0, y = b(13) || p.axes[1] > .6 ? 1 : b(12) || p.axes[1] < -.6 ? -1 : 0, now = { x, y, a: b(0), b: b(1), s: b(9), y3: b(3) };
+      const b = (i) => !!p.buttons[i]?.pressed, x = b(15) || p.axes[0] > .6 ? 1 : b(14) || p.axes[0] < -.6 ? -1 : 0, y = b(13) || p.axes[1] > .6 ? 1 : b(12) || p.axes[1] < -.6 ? -1 : 0, now = { x, y, a: b(0), b: b(1), s: b(9), y3: b(3), l: b(4), r: b(5) };
       if (!prev) { prev = now; return; } const t = performance.now();
       if ((x || y) && (x !== prev.x || y !== prev.y || t > rep)) { rep = t + (x !== prev.x || y !== prev.y ? 380 : 130); const f = document.activeElement; if (f?.type === 'range' && x) { f[x > 0 ? 'stepUp' : 'stepDown'](); f.dispatchEvent(new Event('input', { bubbles: true })); } else (m.move || ((u, v) => step(m.el, u, v)))(x, y); }
       if (now.a && !prev.a) m.ok ? m.ok() : (focusables(m.el).includes(document.activeElement) ? document.activeElement : $(m.el, '[data-first]'))?.click();
       if ((now.b && !prev.b) || (now.s && !prev.s && m.el.classList.contains('pause'))) m.onBack?.();
+      if (now.l && !prev.l) m.onTab?.(-1); if (now.r && !prev.r) m.onTab?.(1); // shoulder buttons turn the pause pages
       if (now.y3 && !prev.y3) $(m.el, '.reroll')?.click(); prev = now;
     };
     return { start() { prev = null; if (!id) id = requestAnimationFrame(tick); } };
@@ -282,12 +297,14 @@ export function createUI(ctx = {}) {
   // Paints the HUD, call-outs, card screen and burst portraits once under the loading cover, so the browser never stops to paint them mid-fight.
   async function prewarm(cards) {
     if (!loadEl || !cards?.length) return; const wait = (ms) => new Promise((r) => setTimeout(r, ms)), cover = loadEl; cover.classList.add('cover');
+    await Promise.race([Promise.all([...[3, 4, 5].flatMap((n) => [`${A}card_${n}.webp`, `${A}tile_${n}.webp`]), `${A}buffs/atlas.webp`, ...cards.map(artUrl)].map(hold)), wait(4000)]);
     const wasOn = hudOn; let m; try { api.hud(true); combo(12); api.waveBanner(1); toast('Ready');
     for (const e of ['phys', 'sun', 'tonic', 'bloom', 'heal', 'hurt']) api.damage(W / 2, H / 2, { value: 123, element: e, crit: e === 'sun' });
     ['FULL BLOOM', 'PERFECT DODGE', 'SHELL BREAK', 'RELAY'].forEach((w, i) => api.reaction(W / 2, H * (.2 + i * .18), w)); await wait(200);
     burstCutIn('kyla', .25); await wait(300); burstCutIn('gabe', .25); await wait(300);
     m = chooseBuff(cards, { reroll: 1 }); await wait(1300); m.close(); m = null; await wait(300);
     } finally { m?.close(); combo(0); mid.replaceChildren(); $(root, '.toasts').replaceChildren(); for (const n of pool) if (n.on) { n.on = false; live--; } api.hud(wasOn); cover.classList.remove('cover'); }
+    (async () => { for (const id of ART) { if (!id.startsWith('spare')) await hold(`${A}buffs/${id}.webp`); await wait(60); } })(); // the other paintings, one at a time while the title shows
   }
   function title({ onStart, best } = {}) {
     loading(1); titleM?.close(0);
@@ -304,26 +321,29 @@ export function createUI(ctx = {}) {
   let buffM = null;
   function chooseBuff(cards, { reroll = 0, onPick, onReroll } = {}) {
     buffM?.close(0);
-    const el = h(`<div class="menu gacha" role="dialog" aria-modal="true" aria-label="Choose a buff"><canvas class="sky" aria-hidden="true"></canvas><div class="gh0"><h2>Pick your blessing</h2>${divider}</div><div class="cards"></div>
-      <div class="gf"><button type="button" class="btn reroll">${ICON.dice}<span></span><kbd>R</kbd></button><p class="hint">${touch ? 'Tap a card to keep it' : 'Click, press 1, 2 or 3, or use arrows and Enter'}</p></div></div>`);
+    const el = h(`<div class="menu gacha" role="dialog" aria-modal="true" aria-label="Choose a buff"><canvas class="sky" aria-hidden="true"></canvas><div class="gh0"><h2>Pick your blessing</h2></div><div class="cards"></div>
+      <div class="gf"><button type="button" class="btn reroll">${ICON.dice}<span></span><kbd>R</kbd></button><p class="hint">${touch ? 'Tap a card to keep it' : 'Click a card or press 1, 2 or 3'}</p></div></div>`);
     const box = $(el, '.cards'), rr = $(el, '.reroll'), c = $(el, '.sky'), x = c.getContext('2d'), d = Math.min(devicePixelRatio || 1, 1.5);
     c.width = W * d; c.height = H * d; x.scale(d, d);
     let left = reroll, sel = -1, ready = false, done = false, timers = [], t0 = 0, fall = .5, best = 3, parts = [], id = 0, hit = false, lastT = 0;
     const stars = Array.from({ length: 70 }, () => [Math.random() * W, Math.random() * H, .4 + Math.random() * 1.2, Math.random() * 6]);
     const later = (f, ms) => timers.push(setTimeout(f, ms));
-    const whoTag = (w) => `<span class="who ${w}">${w !== 'gabe' ? `<img src="${A}kyla.webp" alt="">` : ''}${w !== 'kyla' ? `<img src="${A}gabe.webp" alt="">` : ''}${w === 'both' ? 'Team' : HERO[w].name}</span>`;
+    if (reduced()) el.classList.add('calm');
+    const faces = (w) => { const who = w === 'both' ? 'Kyla and Gabe' : HERO[w].name; return `<span class="who" title="For ${who}">${w !== 'gabe' ? `<img src="${A}kyla.webp" alt="">` : ''}${w !== 'kyla' ? `<img src="${A}gabe.webp" alt="">` : ''}</span>`; };
     const cardHtml = (o, i) => {
-      const lv = o.level || 0, max = o.max || 1, pips = Array.from({ length: Math.min(max, 6) }, (_, j) => `<i class="${j < lv ? 'on' : j === lv ? 'nx' : ''}"></i>`).join('');
-      return `<button type="button" class="card r${o.stars}" style="--i:${i}" aria-label="${i + 1}: ${esc(o.name)}, ${o.stars} star. ${esc(o.desc || o.buff.text(lv + 1))}"><span class="aura"></span><span class="in"><span class="back">${svg('0 0 120 180', `<circle cx="60" cy="90" r="17" fill="currentColor" fill-opacity=".18"/>${ray(60, 90, 23, 38, 16)}${ray(60, 90, 23, 30, 16, Math.PI / 16)}<circle cx="60" cy="90" r="45"/><path d="M8 40V18Q8 8 18 8H102Q112 8 112 18V162Q112 172 102 172H18Q8 172 8 162Z"/><path d="M20 152q10-7 20 0t20 0 20 0 20 0M20 160q10-7 20 0t20 0 20 0 20 0M20 28q10-7 20 0t20 0 20 0 20 0M20 20q10-7 20 0t20 0 20 0 20 0"/>`).replace('<svg', '<svg stroke-width="1.300"')}</span>
-        <span class="face"><span class="up"><span class="med">${o.icon}</span>${waves(2)}</span><span class="stars">${STAR.repeat(o.stars)}</span><span class="tx"><b class="cn">${esc(o.name)}</b><span class="ds">${esc(o.desc || o.buff.text(lv + 1))}</span></span>
-        <span class="ft">${whoTag(o.who)}<span class="lv">${lv ? `<em>Lv ${lv + 1}</em>` : '<em class="new">New</em>'}<span class="pips">${pips}</span></span></span></span></span>${touch ? '' : `<kbd>${i + 1}</kbd>`}</button>`;
+      const lv = o.level || 0, max = o.max || 1, to = lv + 1, desc = o.desc || o.buff.text(to), now = nowText(o, lv);
+      const status = lv ? `Lv ${lv}<svg class="ar" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h7M6 2.500 9.500 6 6 9.500"/></svg>${to}${to === max ? '<em>Max</em>' : ''}` : 'New';
+      const say = `${i + 1}: ${o.name}, ${o.stars} star, for ${o.who === 'both' ? 'both heroes' : HERO[o.who].name}. ${lv ? `You own level ${lv}, this makes it level ${to}${to === max ? ', the maximum' : ''}` : 'New'}. ${desc}.${now ? ` Now: ${now}.` : ''}`;
+      return `<button type="button" class="card r${o.stars}${lv ? ' has' : ''}" style="--i:${i}" aria-label="${esc(say)}"><span class="aura"></span><span class="in"><span class="back">${svg('0 0 120 180', `<circle cx="60" cy="90" r="17" fill="currentColor" fill-opacity=".18"/>${ray(60, 90, 23, 38, 16)}${ray(60, 90, 23, 30, 16, Math.PI / 16)}<circle cx="60" cy="90" r="45"/><path d="M8 40V18Q8 8 18 8H102Q112 8 112 18V162Q112 172 102 172H18Q8 172 8 162Z"/><path d="M20 152q10-7 20 0t20 0 20 0 20 0M20 160q10-7 20 0t20 0 20 0 20 0M20 28q10-7 20 0t20 0 20 0 20 0M20 20q10-7 20 0t20 0 20 0 20 0"/>`).replace('<svg', '<svg stroke-width="1.300"')}</span>
+        <span class="face">${tile(o, 'art', `<img src="${artUrl(o)}" alt="" draggable="false" decoding="async" onerror="this.remove()">`)}</span><span class="fr"></span><span class="body">${starRow(o.stars)}<b class="cn">${esc(o.name)}</b><span class="ds">${esc(desc)}</span><span class="was">${now ? `Now: ${esc(now)}` : !lv && max > 1 ? `Stacks up to level ${max}` : ''}</span></span></span>
+        <span class="plate">${touch ? '' : `<kbd>${i + 1}</kbd>`}<span class="lv">${status}</span>${pipRow(lv, max, true)}${faces(o.who)}</span></button>`;
     };
     const kids = () => $$(box, '.card');
     const mark = (i) => { sel = i; kids().forEach((e, j) => { e.classList.toggle('sel', j === i); }); box.classList.toggle('has', i >= 0); if (i >= 0) kids()[i]?.focus({ preventScroll: true }); };
     const reveal = () => { if (ready) return; hit = true; el.classList.add('deal', 'ready'); ready = true; };
     const skip = () => { if (ready) return; timers.forEach(clearTimeout); timers = []; el.classList.add('now'); reveal(); };
     function deal(list, quick) {
-      cards = list; best = Math.max(...cards.map((o) => o.stars)); el.style.setProperty('--best', RARITY[best][0]); el.dataset.best = best;
+      cards = list; for (const o of cards) hold(artUrl(o)); best = Math.max(...cards.map((o) => o.stars)); el.style.setProperty('--best', RARITY[best][0]); el.dataset.best = best;
       ready = false; hit = false; sel = -1; box.classList.remove('has'); el.classList.remove('deal', 'ready', 'now'); box.innerHTML = cards.map((o, i) => o.stars === 5 ? `<span class="rays" style="--i:${i}"></span>` : '').join('') + cards.map(cardHtml).join(''); void box.offsetWidth;
       kids().forEach((b, i) => { b.onclick = (e) => { e.stopPropagation(); if (!ready) return skip(); pick(i); }; b.onpointerenter = () => ready && !done && (sel = i, kids().forEach((q0, j) => q0.classList.toggle('sel', j === i)), box.classList.add('has')); b.onpointerleave = () => { if (!done) { b.classList.remove('sel'); box.classList.remove('has'); } }; });
       $(rr, 'span').textContent = left > 0 ? `Reroll (${left} left)` : 'No rerolls left'; rr.disabled = left <= 0; rr.hidden = !onReroll;
@@ -383,7 +403,7 @@ export function createUI(ctx = {}) {
   }
 
   // -------------------------------------------------------------- pause
-  const KEYS = [['Move', 'WASD', 'Left stick'], ['Look', 'Mouse', 'Right stick'], ['Attack', 'Left mouse, J', 'X'], ['Charged attack', 'Hold attack', 'Hold X'], ['Plunge', 'Attack in the air', 'X in the air'], ['Jump', 'Space', 'A'], ['Dash, hold to sprint', 'Shift, right mouse, K', 'B, RT'], ['Air dash', 'Dash in the air', 'B or RT in the air'], ['Show the mouse', 'Hold Alt', 'Menu'], ['Skill', 'E', 'Y'], ['Burst', 'Q', 'LT'], ['Swap hero', '1, 2, Tab', 'LB, RB'], ['Lock on', 'F, middle mouse', 'Right stick press'], ['Mute', 'M', ''], ['Reduce flashes', 'B', '']];
+  const KEYS = [['Move', 'WASD', 'Left stick'], ['Look', 'Mouse', 'Right stick'], ['Attack', 'Left mouse, J', 'X'], ['Charged attack', 'Hold attack', 'Hold X'], ['Plunge', 'Attack in the air', 'X in the air'], ['Jump', 'Space', 'A'], ['Dash, hold to sprint', 'Shift, right mouse, K', 'B, RT'], ['Air dash', 'Dash in the air', 'B or RT in the air'], ['Show the mouse', 'Hold Alt', 'Menu'], ['Skill', 'E', 'Y'], ['Burst', 'Q', 'LT'], ['Swap hero', '1, 2, Tab', 'LB, RB'], ['Lock on', 'F, middle mouse', 'Right stick press'], ['Pause menu pages', 'Click a tab', 'LB, RB'], ['Mute', 'M', ''], ['Reduce flashes', 'B', '']];
   const TOUCHKEYS = [['Move', 'Drag on the left half'], ['Look', 'Drag on the right half'], ['Attack', 'Tap the big button'], ['Charged attack', 'Hold the big button'], ['Plunge', 'Jump, then attack'], ['Dash', 'Tap dash, hold to sprint'], ['Air dash', 'Jump, then dash'], ['Swap hero', 'Swap button or a portrait']];
   let pauseM = null;
   function pause({ onResume, onRestart, onTitle, settings = {}, onSetting } = {}) {
@@ -391,23 +411,25 @@ export function createUI(ctx = {}) {
     const s = { master: .8, music: .7, sfx: .8, voice: .9, quality: 'high', reduceFlash: false, sensitivity: 1, invertY: false, ...settings };
     const range = (k, label, min, max, st, pc) => `<label class="row"><span>${label}</span><input type="range" name="${k}" min="${min}" max="${max}" step="${st}" value="${s[k]}"><output data-pc="${pc ? 1 : ''}"></output></label>`;
     const sw = (k, label) => `<label class="row sw"><span>${label}</span><input type="checkbox" role="switch" name="${k}" ${s[k] ? 'checked' : ''}><i></i></label>`;
+    const buffRow = ({ b, level }) => `<div class="bl r${b.stars}" role="listitem" tabindex="0">${tile(b)}<span class="bt"><b>${esc(b.name)}</b><span>${esc(b.text(level))}</span></span><span class="bs">${starRow(b.stars)}<b>Lv ${level}${level === b.max ? '<em>Max</em>' : ''}</b>${pipRow(level, b.max)}</span></div>`;
     const el = h(`<div class="menu pause" role="dialog" aria-modal="true" aria-label="Paused"><div class="panel">${frame}
       <div class="side"><h2>Paused</h2>${divider}<button type="button" class="btn go" data-first data-a="resume">Resume</button><button type="button" class="btn" data-a="restart">Restart run</button>${onTitle ? '<button type="button" class="btn" data-a="title">Quit to title</button>' : ''}</div>
-      <div class="main"><div class="tabs" role="tablist"><button type="button" role="tab" data-t="0">Settings</button><button type="button" role="tab" data-t="1">Controls</button><button type="button" role="tab" data-t="2">Buffs</button></div>
-      <div class="tab set"><div class="g">${range('master', 'Master volume', 0, 1, .05, 1)}${range('music', 'Music', 0, 1, .05, 1)}${range('sfx', 'Effects', 0, 1, .05, 1)}${range('voice', 'Voices', 0, 1, .05, 1)}</div>
+      <div class="main"><div class="tabs" role="tablist"><button type="button" role="tab">Buffs${owned.length ? ` <span class="ct">${owned.length}</span>` : ''}</button><button type="button" role="tab">Settings</button><button type="button" role="tab">Controls</button></div>
+      <div class="tab bfs"${owned.length ? ' role="list"' : ''}>${owned.length ? owned.map(buffRow).join('') : `<div class="empty">${tile({ id: 'spare3', stars: 3 })}<b>No buffs yet</b><p>Clear a wave and pick your first blessing. Everything you collect shows up here.</p></div>`}</div>
+      <div class="tab set" hidden><div class="g">${range('master', 'Master volume', 0, 1, .05, 1)}${range('music', 'Music', 0, 1, .05, 1)}${range('sfx', 'Effects', 0, 1, .05, 1)}${range('voice', 'Voices', 0, 1, .05, 1)}</div>
         <div class="g">${range('sensitivity', 'Camera sensitivity', .2, 3, .1)}${sw('invertY', 'Invert vertical look')}${sw('reduceFlash', 'Reduce flashes')}
         <div class="row seg" role="radiogroup" aria-label="Quality"><span>Quality</span><div>${['high', 'low'].map((v) => `<label><input type="radio" name="quality" value="${v}" ${s.quality === v ? 'checked' : ''}><b>${v === 'high' ? 'High' : 'Low'}</b></label>`).join('')}</div></div></div></div>
-      <div class="tab ctl" hidden>${touch ? `<table><tbody>${TOUCHKEYS.map((r) => `<tr><th scope="row">${r[0]}</th><td>${r[1]}</td></tr>`).join('')}</tbody></table>` : `<table><thead><tr><th scope="col">Action</th><th scope="col">Keyboard and mouse</th><th scope="col">Gamepad</th></tr></thead><tbody>${KEYS.map((r) => `<tr><th scope="row">${r[0]}</th><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table>`}</div>
-      <div class="tab bfs" hidden>${owned.length ? owned.map((o) => `<div class="bl r${o.b.stars}">${chip(o)}<div><b>${esc(o.b.name)}</b><span>${esc(o.b.text(o.level))}</span></div></div>`).join('') : '<p class="empty">No buffs yet. Clear a wave to summon your first.</p>'}</div></div></div></div>`);
+      <div class="tab ctl" hidden>${touch ? `<table><tbody>${TOUCHKEYS.map((r) => `<tr><th scope="row">${r[0]}</th><td>${r[1]}</td></tr>`).join('')}</tbody></table>` : `<table><thead><tr><th scope="col">Action</th><th scope="col">Keyboard and mouse</th><th scope="col">Gamepad</th></tr></thead><tbody>${KEYS.map((r) => `<tr><th scope="row">${r[0]}</th><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table>`}</div></div></div></div>`);
     const out = (i) => { const o = i.nextElementSibling, v = +i.value; o.textContent = o.dataset.pc ? Math.round(v * 100) + '%' : v.toFixed(1); i.style.setProperty('--k', (v - i.min) / (i.max - i.min)); };
     $$(el, 'input[type=range]').forEach(out);
     el.addEventListener('input', (e) => { const i = e.target; if (i.type === 'range') out(i); onSetting?.(i.name, i.type === 'checkbox' ? i.checked : i.type === 'radio' ? i.value : +i.value); });
-    const tabs = $$(el, '[role=tab]'), pages = $$(el, '.tab'), show = (n) => { tabs.forEach((t, i) => t.setAttribute('aria-selected', i === n)); pages.forEach((p, i) => { p.hidden = i !== n; }); }; show(0);
+    const tabs = $$(el, '[role=tab]'), pages = $$(el, '.tab'), show = (n) => { page = n; tabs.forEach((t, i) => t.setAttribute('aria-selected', i === n)); pages.forEach((p, i) => { p.hidden = i !== n; }); more(); };
+    const list = pages[0], more = () => list.classList.toggle('more', list.scrollHeight - list.scrollTop - list.clientHeight > 6); let page = 0; list.addEventListener('scroll', more, { passive: true }); requestAnimationFrame(more); show(0);
     tabs.forEach((t, i) => { t.onclick = () => show(i); });
     const close = (f) => { const m = pauseM; pauseM = null; m?.close(200); f?.(); };
     const sure = {};
     $$(el, '[data-a]').forEach((b) => { b.onclick = () => { const a = b.dataset.a; if (a === 'resume') return close(onResume); if (!sure[a]) { sure[a] = 1; b.classList.add('warn'); b.textContent = a === 'restart' ? 'Lose this run?' : 'Quit this run?'; return; } close(a === 'restart' ? onRestart : onTitle); }; });
-    pauseM = openMenu(el, { onBack: () => close(onResume), onKey: (e) => { if ((e.key === 'h' || e.key === 'H') && !e.repeat) { close(onResume); return true; } } });
+    pauseM = openMenu(el, { onBack: () => close(onResume), onTab: (d) => { show((page + d + tabs.length) % tabs.length); tabs[page].focus({ preventScroll: true }); }, onKey: (e) => { if ((e.key === 'h' || e.key === 'H') && !e.repeat) { close(onResume); return true; } } });
     $(el, '[data-first]').focus({ preventScroll: true });
     return { close: () => close() };
   }
@@ -415,7 +437,7 @@ export function createUI(ctx = {}) {
   // -------------------------------------------------------------- results
   let resM = null;
   function results({ wave = 1, time = 0, kills = 0, bestCombo = 0, damage = 0, buffs, best, isBest, onRetry, onTitle } = {}) {
-    resM?.close(0); const list = buffs ? normBuffs(buffs).sort((a, b) => b.b.stars - a.b.stars) : owned;
+    resM?.close(0); const list = buffs ? normBuffs(buffs).sort(byRank) : owned;
     const st = (label, v, f) => `<div><dt>${label}</dt><dd data-v="${v}" data-f="${f}">0</dd></div>`;
     const el = h(`<div class="menu results" role="dialog" aria-modal="true" aria-label="Run over"><div class="bg"></div><div class="panel">${frame}
       <div class="rh"><p>The tide wins this time</p>${divider}<div class="big"><span>Wave</span><b>${wave}</b></div>${isBest ? `<p class="pb">${STAR}New best run${STAR}</p>` : best?.wave ? `<p class="pb old">Best run: wave ${best.wave}</p>` : ''}</div>
