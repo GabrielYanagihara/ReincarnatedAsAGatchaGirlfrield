@@ -264,7 +264,7 @@
 
 /* title */
 .title{cursor:pointer;background:#241b57;overflow:hidden}
-.title .art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:78% 60%;animation:ken 16s ease-out both}
+.title .keyart{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:78% 60%;animation:ken 16s ease-out both}
 @keyframes ken{from{transform:scale(1.07)}}
 .title .shade{position:absolute;inset:0;background:radial-gradient(70% 90% at 12% 60%,rgba(30,20,84,.62),transparent 75%)}
 .tl{position:absolute;left:4.2rem;top:12%;width:33rem;text-align:center}
@@ -479,7 +479,7 @@
 .compact .combo{top:34%}
 .compact .combo b{font-size:2.8rem}
 .compact .mid{top:17%}
-.compact .tl{width:29rem;top:7%;left:2.6rem}.compact .tb0{width:29rem;left:2.6rem;bottom:7%}
+.compact .tl{width:29rem;top:7%;left:calc(2.6rem + var(--sl))}.compact .tb0{width:29rem;left:calc(2.6rem + var(--sl));bottom:calc(3.1rem + var(--sb))}
 .compact .gacha{gap:.5rem}
 .compact .gh0 h2{font-size:1.9rem}
 .compact .cards{height:24.4rem;gap:1.6rem;margin:1.5rem 0 .3rem}
@@ -527,7 +527,7 @@
 .portrait .stick{left:calc(5.4rem + var(--sl));top:calc(100% - 6.4rem - var(--sb));width:7rem;height:7rem;margin:-3.5rem}
 .portrait .tb.swp{right:.55rem;bottom:14.6rem}
 .portrait .toasts{top:calc(15.5rem + var(--st))}
-.portrait .title .art{object-position:50% 100%}
+.portrait .title .keyart{object-position:50% 100%}
 .portrait .title .shade{background:linear-gradient(180deg,rgba(30,20,84,.45),transparent 40%,transparent 62%,rgba(30,20,84,.8))}
 .portrait .tl{left:1.2rem;right:1.2rem;width:auto;top:calc(1.6rem + var(--st))}
 .portrait .tl .sub{font-size:1.5rem;margin-top:0}.portrait .tl .sub .divider{display:none}
@@ -570,7 +570,7 @@
 .portrait .rm{min-width:0}
 .portrait .ra{flex-wrap:wrap}.portrait .ra .btn{flex:1}
 
-@media (prefers-reduced-motion:reduce){.title .art,.dive::after,.liq .wv,.sk .halo,.rays,.art .pic::after,.pips .nx,.lock svg,.lowhp .low{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.title .keyart,.dive::after,.liq .wv,.sk .halo,.rays,.art .pic::after,.pips .nx,.lock svg,.lowhp .low{animation:none!important}}
 
 /* maker's credit */
 .credit{left:calc(1rem + var(--sl));bottom:calc(.6rem + var(--sb));z-index:10;display:flex;align-items:center;gap:.15rem;height:1.9rem;padding:0 .35rem 0 .75rem;border-radius:1rem;background:rgba(26,20,64,.6);font-size:.8rem;line-height:1;white-space:nowrap;pointer-events:none}
