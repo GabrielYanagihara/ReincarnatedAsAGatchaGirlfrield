@@ -1,0 +1,22 @@
+# Signs the iPhone app and uploads it to App Store Connect (TestFlight). Runs only when a tag like ios-v1.0-1 is pushed.
+# Needs three repository secrets, added by the account owner: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (text of the .p8 file). And a variable: APPLE_TEAM_ID.
+name: iPhone app to TestFlight
+on: {push: {tags: ['ios-v*']}}
+permissions: {contents: read}
+jobs:
+  upload:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Archive and upload
+        env: {KEY_ID: '${{ secrets.ASC_KEY_ID }}', ISSUER: '${{ secrets.ASC_ISSUER_ID }}', P8: '${{ secrets.ASC_KEY_P8 }}', TEAM: '${{ vars.APPLE_TEAM_ID }}'}
+        run: |
+          [ -n "$KEY_ID" ] && [ -n "$ISSUER" ] && [ -n "$P8" ] && [ -n "$TEAM" ] || { echo "Apple keys are not set up yet"; exit 1; }
+          KEY=$RUNNER_TEMP/key.p8; (umask 077; printf '%s' "$P8" > $KEY); trap 'rm -f $KEY' EXIT
+          which xcodegen || brew install xcodegen
+          cp -R beach ios/www && cd ios && xcodegen
+          AUTH="-allowProvisioningUpdates -authenticationKeyPath $KEY -authenticationKeyID $KEY_ID -authenticationKeyIssuerID $ISSUER"
+          set -o pipefail; xcodebuild -project BeachBattle.xcodeproj -scheme BeachBattle -configuration Release -destination 'generic/platform=iOS' -archivePath build/app.xcarchive DEVELOPMENT_TEAM=$TEAM CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION=$GITHUB_RUN_NUMBER $AUTH archive | tail -20
+          plutil -create xml1 opt.plist; for kv in method=app-store-connect destination=upload teamID=$TEAM signingStyle=automatic; do plutil -insert ${kv%%=*} -string ${kv#*=} opt.plist; done
+          xcodebuild -exportArchive -archivePath build/app.xcarchive -exportOptionsPlist opt.plist -exportPath build/out $AUTH

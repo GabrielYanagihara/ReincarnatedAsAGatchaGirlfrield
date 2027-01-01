@@ -6,6 +6,10 @@ jobs:
   simulator:
     runs-on: macos-26
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{view: portrait, phone: 'Pro Max$', land: ''}, {view: landscape, phone: 'Pro$', land: '1'}]
     steps:
       - uses: actions/checkout@v4
       - name: Build
@@ -20,11 +24,11 @@ jobs:
       - name: Play
         run: |
           mkdir -p out; APP=ios/build/Build/Products/Debug-iphonesimulator/BeachBattle.app; ID=com.gabrielyanagihara.gatchagirlfriend
-          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][]|select(.name|test("^iPhone.*Pro Max"))][-1].udid'); xcrun simctl list devices | grep $UDID
+          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][]|select(.name|test("^iPhone.*${{ matrix.phone }}"))][-1].udid'); xcrun simctl list devices | grep $UDID
           xcrun simctl boot $UDID; xcrun simctl bootstatus $UDID -b >/dev/null; xcrun simctl install $UDID "$APP"
           play() { # name, query, seconds before each picture
             n=$1; q=$2; shift 2; xcrun simctl terminate $UDID $ID 2>/dev/null || true
-            SIMCTL_CHILD_GAME_QUERY="$q" xcrun simctl launch --stdout=$PWD/out/$n.log --stderr=$PWD/out/$n.log $UDID $ID
+            ${{ matrix.land && 'export SIMCTL_CHILD_GAME_LANDSCAPE=1;' }} SIMCTL_CHILD_GAME_QUERY="$q" xcrun simctl launch --stdout=$PWD/out/$n.log --stderr=$PWD/out/$n.log $UDID $ID
             i=0; for s in "$@"; do sleep $s; i=$((i+1)); xcrun simctl io $UDID screenshot out/$n-$i.png; done; grep -h 'GAME' out/$n.log | tail -25; }
           play title "" 45 15
           play fight "autostart=1&skip=1&bot=1" 50 20 30
@@ -32,4 +36,4 @@ jobs:
           ls -la out; if ! grep -q 'state=fight' out/fight.log; then echo "never reached a fight"; exit 1; fi
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: simulator, path: out}
+        with: {name: 'simulator-${{ matrix.view }}', path: out}

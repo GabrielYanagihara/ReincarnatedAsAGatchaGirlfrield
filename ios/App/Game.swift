@@ -42,6 +42,7 @@ final class GameFiles: NSObject, WKURLSchemeHandler {
 final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     private var web: WKWebView!
     private let light = UIImpactFeedbackGenerator(style: .light), heavy = UIImpactFeedbackGenerator(style: .heavy)
+    private let privacy = UIButton(type: .custom)
     private var start = URL(string: "game://app/index.html")!
 
     override var prefersStatusBarHidden: Bool { true }
@@ -60,6 +61,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         (() => { const post = m => window.webkit.messageHandlers.app.postMessage(m); let last = 0;
           const wait = setInterval(() => { const g = window.__game; if (!g || !g.shake) return; clearInterval(wait); const shake = g.shake;
             g.shake = k => { const t = performance.now(); if (k >= .2 && t - last > 90) { last = t; post({ tap: k }); } return shake(k); }; }, 250);
+          let title = false; setInterval(() => { const t = window.__game?.state === 'title'; if (t !== title) { title = t; post({ title: t }); } }, 300);
           addEventListener('error', e => post({ log: 'error ' + (e.message || e.target?.src || e.target?.href) }), true);
           addEventListener('unhandledrejection', e => post({ log: 'rejected ' + e.reason }));
           for (const k of ['warn', 'error']) { const old = console[k]; console[k] = (...a) => { post({ log: k + ' ' + a.map(String).join(' ') }); old.apply(console, a); }; }
@@ -76,6 +78,21 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         web.allowsLinkPreview = false
         view.backgroundColor = UIColor(named: "LaunchBg")
         view.addSubview(web)
+        privacy.setTitle("Privacy", for: .normal)
+        privacy.setTitleColor(.white, for: .normal)
+        privacy.titleLabel?.font = .systemFont(ofSize: 13, weight: .medium)
+        privacy.titleLabel?.layer.shadowOpacity = 0.7
+        privacy.titleLabel?.layer.shadowOffset = .zero
+        privacy.isHidden = true
+        privacy.addAction(UIAction { [weak self] _ in self?.showPrivacy() }, for: .touchUpInside)
+        privacy.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(privacy)
+        NSLayoutConstraint.activate([
+            privacy.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 4),
+            privacy.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -14),
+            privacy.heightAnchor.constraint(equalToConstant: 44),
+            privacy.widthAnchor.constraint(greaterThanOrEqualToConstant: 60)
+        ])
         #if DEBUG
         web.isInspectable = true
         if let query = ProcessInfo.processInfo.environment["GAME_QUERY"] { start = URL(string: "game://app/index.html?\(query)")! }
@@ -91,9 +108,17 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any] else { return }
         if let force = body["tap"] as? Double { (force >= 0.45 ? heavy : light).impactOccurred(intensity: min(1, 0.4 + force)) }
+        if let title = body["title"] as? Bool { privacy.isHidden = !title }
         #if DEBUG
         if let log = body["log"] as? String { NSLog("GAMELOG %@", log) }
         #endif
+    }
+
+    private func showPrivacy() {
+        let text = "This app does not collect, store or share any personal information. It has no accounts, ads, purchases, analytics or tracking.\n\nYour best score and settings are saved only on this device, and deleting the app deletes them.\n\nThe links to the creator's Instagram, LinkedIn and website open outside the app and have their own privacy policies."
+        let alert = UIAlertController(title: "Privacy policy", message: text, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Close", style: .default))
+        present(alert, animated: true)
     }
 
     // Creator links open in Safari or the matching app; the game itself stays put.
@@ -137,5 +162,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window = UIWindow(windowScene: scene)
         window?.rootViewController = GameController()
         window?.makeKeyAndVisible()
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["GAME_LANDSCAPE"] != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { NSLog("GAMELOG rotate \($0)") } }
+        }
+        #endif
     }
 }
