@@ -479,7 +479,7 @@
 .compact .combo{top:34%}
 .compact .combo b{font-size:2.8rem}
 .compact .mid{top:17%}
-.compact .tl{width:29rem;top:7%;left:2.6rem}.compact .tb0{width:29rem;left:2.6rem;bottom:7%}
+.compact .tl{width:29rem;top:7%;left:calc(2.6rem + var(--sl))}.compact .tb0{width:29rem;left:calc(2.6rem + var(--sl));bottom:calc(3.1rem + var(--sb))}
 .compact .gacha{gap:.5rem}
 .compact .gh0 h2{font-size:1.9rem}
 .compact .cards{height:24.4rem;gap:1.6rem;margin:1.5rem 0 .3rem}
